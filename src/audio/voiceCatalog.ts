@@ -12,7 +12,7 @@ import { chatScript, FAMILY_LINES, STAGE_NAMES } from '../content/dialogues';
 import { itemLabel } from '../content/items';
 import { NOUNS, PLACES } from '../content/places';
 import { SPECIES } from '../content/species';
-import { BEDTIME, BIGGER_NOW, BIRTHDAY, CHEESE, MIC, NEW_GAME_WISH, CUDDLES, NAME_ERRORS, NAME_SCREEN, SEX_CHOICE, SPEED_SAMPLE, STAGE_OPENERS, STICKER_OFFER, GIFT_OFFER, WEEK_WORD, say } from '../content/utterances';
+import { BEDTIME, BIGGER_NOW, BIRTH_LEFT, BIRTH_SOON, BIRTHDAY, CHEESE, MIC, NEW_GAME_WISH, CUDDLES, NAME_ERRORS, NAME_SCREEN, SEX_CHOICE, SPEED_SAMPLE, STAGE_OPENERS, STICKER_OFFER, GIFT_OFFER, WEEK_WORD, say } from '../content/utterances';
 import { allWhoLines, HAPPY_BIRTHDAY, NIGHT_TIME, QUIZ_LINES, QUIZ_START } from '../content/photoTalk';
 import { WEATHER_WORDS } from '../content/props';
 import { STICKERS } from '../engine/stickers';
@@ -139,6 +139,8 @@ export function buildVoiceCatalog(): Catalog {
   for (const r of ['girl', 'boy'] as const) add(r, BIGGER_NOW.en);
   for (const r of ['girl', 'boy'] as const) add(r, NEW_GAME_WISH.en);
   add(SPEED_SAMPLE.role, SPEED_SAMPLE.text); // bouton « Écouter » du réglage de vitesse
+  add('narrator', BIRTH_SOON.en); // bouton du bébé, tant que les jeux demandés ne sont pas tous réussis
+  for (const r of ['father', 'mother'] as const) for (const l of BIRTH_LEFT) add(r, l.en);
   for (const s of Object.values(SEX_CHOICE)) add('narrator', s);
   for (const e of Object.values(NAME_ERRORS)) add('narrator', e.en);
 

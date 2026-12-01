@@ -79,6 +79,17 @@ export const GIFT_OFFER = { en: 'A present for our home! Pick one!', fr: 'Un cad
 export const NEW_GAME_WISH = { en: "Let's play a new game! We never played it!", fr: 'Jouons à un nouveau jeu ! On n’y a jamais joué !' } as const;
 export const BIGGER_NOW = { en: "Look at me! I'm bigger now!", fr: 'Regarde-moi ! Je suis plus grand maintenant !' } as const;
 
+/**
+ * Bouton du bébé touché avant d'avoir réussi assez de jeux (engine/birth.ts) : le narrateur annonce, puis chaque
+ * parent à qui il reste des jeux dit combien (1 à 3, jamais plus).
+ */
+export const BIRTH_SOON = { en: "A baby is coming soon! Let's play!", fr: 'Un bébé arrive bientôt ! Jouons !' } as const;
+export const BIRTH_LEFT = [
+  { en: 'Play one more game with me!', fr: 'Joue encore à un jeu avec moi !' },
+  { en: 'Play two games with me!', fr: 'Joue à deux jeux avec moi !' },
+  { en: 'Play three games with me!', fr: 'Joue à trois jeux avec moi !' },
+] as const;
+
 export const say = {
   /** « a rainbow » → « A rainbow! » (choix et carte des autocollants) */
   sticker: (en: string) => `${en.charAt(0).toUpperCase()}${en.slice(1)}!`,

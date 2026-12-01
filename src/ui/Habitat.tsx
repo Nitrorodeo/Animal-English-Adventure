@@ -6,9 +6,9 @@ import { TREASURES } from '../content/adventures';
 import { FAMILY_LINES, STAGE_NAMES } from '../content/dialogues';
 import { PROPS, WEATHER_WORDS } from '../content/props';
 import { NOUNS, PLACES } from '../content/places';
-import { GROWTH_STAGES, type BiomeDef, type GrowthStage, type PlaceId, type QuestScript, type Sex, type Speaker, type SpeciesDef } from '../content/types';
+import { GROWTH_STAGES, type BiomeDef, type GrowthStage, type ParentRole, type PlaceId, type QuestScript, type Sex, type Speaker, type SpeciesDef } from '../content/types';
 import { ARCHETYPES, unlockedAt } from '../content/archetypes';
-import { BEDTIME, BIGGER_NOW, BIRTHDAY, CHEESE, NAME_ERRORS, NEW_GAME_WISH, say, WEEK_WORD } from '../content/utterances';
+import { BEDTIME, BIGGER_NOW, BIRTH_LEFT, BIRTH_SOON, BIRTHDAY, CHEESE, NAME_ERRORS, NEW_GAME_WISH, say, WEEK_WORD } from '../content/utterances';
 import { weekWordAnchor } from '../content/weekWord';
 import { snowPossible, weatherFx, weatherOfDay, withDayWeather } from '../engine/weather';
 import { WeatherLayer } from './Weather';
@@ -21,7 +21,7 @@ import { GiftChoice, GiftItem, useScenePixels } from './Gifts';
 import { ambientAt, giftLook, giftStart, groundAt, skyOf } from './giftLook';
 import { fillLine, type Vars } from '../engine/dialogue';
 import { applyQuestOutcome, type OutcomeEvents } from '../engine/events';
-import { nextBabySex } from '../engine/family';
+import { birthProgress, type BirthProgress } from '../engine/birth';
 import { growthStepText, growthView, PATH_MAX, STONE_ICON, type GrowthView, type Stone } from '../engine/growthHint';
 import { actorGames, buildQuest, findBaby, hashText, selectActivities, selectAdventures, type ActorGame, type AdventureOffer, type BuiltQuest, type QuestContext, type RankedActivity, type TeachChoice } from '../engine/quests';
 import { nameOf, originalName, renameActor, withParentNames } from '../engine/names';
@@ -420,7 +420,24 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
     setMenuFor(null);
   };
 
-  const canHaveBaby = species.familyReady && nextBabySex(family) !== 'none';
+  // prochaine naissance : des jeux à réussir avec Papa et avec Maman (2026-12-01)
+  const birth = species.familyReady ? birthProgress(state, species.id) : null;
+  const askForGames = () => {
+    if (!birth) return;
+    const waiting = birth.parents.filter((p) => p.left > 0);
+    const who = waiting.map((p) => ({ ...p, name: actorName(state, species, { speciesId: species.id, kind: 'adult', role: p.role }) }));
+    const list = (and: string, games: (n: number, name: string) => string) => who.map((p) => games(p.left, p.name)).join(and);
+    setToast(
+      state.settings.frenchHelp
+        ? `💞 Encore ${list(' et ', (n, name) => `${n} jeu${n > 1 ? 'x' : ''} avec ${name}`)}`
+        : `💞 ${list(' and ', (n, name) => `${n} game${n > 1 ? 's' : ''} with ${name}`)}`,
+    );
+    const slow = state.settings.slowVoice;
+    void speech.sequence([
+      { text: BIRTH_SOON.en, opts: { slow } },
+      ...waiting.map((p) => ({ text: BIRTH_LEFT[Math.min(p.left, BIRTH_LEFT.length) - 1]!.en, opts: { role: p.role, slow } })),
+    ]);
+  };
   const otherPlaces = species.allowedBiomes.filter((p) => p !== biome.id && PLACES[p]);
 
   if (running) {
@@ -664,7 +681,10 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
             </button>
           </div>
         )}
-        {canHaveBaby && !night && (
+        {birth && !birth.ready && !night && (
+          <BirthCounter birth={birth} species={species} nameOfParent={(role) => actorName(state, species, { speciesId: species.id, kind: 'adult', role })} onTap={askForGames} />
+        )}
+        {birth?.ready && !night && (
           <button className="family-btn pulse" onClick={() => setShowFamily(true)} aria-label="La famille">
             💞 <span>{family.babies.length === 0 ? 'Family' : 'Surprise!'}</span>
           </button>
@@ -839,6 +859,35 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
 export const UNLOCKS_SHOWN = 4;
 
 /** Carte « growing up » d'un bébé (une par bébé qui a grandi). */
+/** Bouton du bébé pas encore gagné : les jeux réussis avec chaque parent, en ronds à cocher (pas besoin de lire). */
+function BirthCounter({ birth, species, nameOfParent, onTap }: { birth: BirthProgress; species: SpeciesDef; nameOfParent: (role: ParentRole) => string; onTap: () => void }) {
+  const label = birth.parents.map((p) => `${nameOfParent(p.role)} ${p.done} / ${p.need}`).join(', ');
+  return (
+    <button className="family-btn waiting" onClick={onTap} aria-label={`Baby ${birth.baby}: ${label}`}>
+      <span className="bc-baby" aria-hidden="true">
+        👶<b>{birth.baby}</b>
+      </span>
+      <span className="bc-parents" aria-hidden="true">
+        {birth.parents.map((p) => {
+          const art = spriteFor(species.id, { role: p.role });
+          return (
+            <span key={p.role} className={`bc-parent${p.left === 0 ? ' all' : ''}`}>
+              {art ? <img src={assetUrl(art)} alt="" draggable={false} /> : <span>{species.icon}</span>}
+              <span className="bc-name">{nameOfParent(p.role)}</span>
+              <span className="bc-dots">
+                {Array.from({ length: p.need }, (_, i) => (
+                  <i key={i} className={i < p.done ? 'on' : ''}>{i < p.done ? '✓' : ''}</i>
+                ))}
+              </span>
+              <span className="bc-count">{p.done}/{p.need}</span>
+            </span>
+          );
+        })}
+      </span>
+    </button>
+  );
+}
+
 type Party = { name: string; sex: Sex; to: GrowthStage; stage: string; stageFr: string; unlocks: { icon: string; en: string; fr: string }[]; birthOrder: 1 | 2; candles: number };
 
 /** Fête d'un bébé qui passe au stade `to` (son nom, ses bougies, les jeux qu'il débloque). */

@@ -6,6 +6,7 @@ Pour chaque espèce principale : **deux adultes interactifs**, parent `father` e
 Si la première naissance est un garçon, la seconde sera une fille, et inversement. N'empêcher ni d'explorer ni d'apprendre si aucun bébé n'a encore été créé. Ne pas confondre ce choix de représentation des bébés avec le système pédagogique du masculin/féminin anglais.
 
 ## 2. Événement familial — cinématique
+**Condition (décision du 2026-12-01)** : premier bébé après 2 jeux réussis avec Papa et 2 avec Maman ; second après 3 autres avec chacun. Le compteur est affiché sur le bouton du bébé. Cette condition ne bloque ni l'exploration ni les jeux.
 Déclenché à l'initiative de la joueuse ou par un événement qu'elle accepte. Séquence courte, tendre, positive, adaptée à 7 ans : rapprochement des parents, petit jeu/câlin, cœurs discrets, transition douce, bébé arrive. Pour oiseaux/reptiles et espèces ovipares, adapter à l'éclosion d'un œuf ; pour mammifères, transition pudique vers nouveau-né. Pas de reproduction représentée, grossesse explicite, douleur ou explication biologique complexe. Bouton passer/sauter la scène ; possibilité de revoir la cinématique.
 
 Après l'arrivée : choix du sexe disponible, prénom libre 1–18 caractères (Unicode, espaces et tirets contrôlés), filtrage des entrées malveillantes, aucune obligation d'un vrai prénom. Enregistrer immédiatement. Le deuxième bébé doit être l'autre sexe. Une naissance peut aussi permettre une petite leçon `It's a boy!`, `It's a girl!`, `This is my brother/sister.`

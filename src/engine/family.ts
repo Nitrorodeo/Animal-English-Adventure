@@ -3,6 +3,8 @@ import { GROWTH_STAGES } from '../content/types';
 import type { Baby, FamilyState } from './state';
 
 export const MAX_BABIES = 2;
+/** Souvenir du premier bébé né avec la règle des jeux à réussir (2026-12-01) ; les bébés nés avant ne l'ont pas. */
+export const BORN_BY_GAMES = 'born_by_games';
 export const NAME_MAX = 18;
 
 export type NameResult = { ok: true; name: string } | { ok: false; error: 'empty' | 'too_long' };
@@ -68,7 +70,8 @@ export function createBaby(family: FamilyState, sex: Sex, rawName: string, id: s
     seenItems: [],
     activities: [],
     questMemory: [],
-    milestones: ['born'],
+    // premier bébé : né après les jeux demandés (engine/birth.ts) ; les bébés d'avant la règle n'ont pas ce souvenir
+    milestones: family.babies.length === 0 ? ['born', BORN_BY_GAMES] : ['born'],
     likes: {},
   };
   return {
