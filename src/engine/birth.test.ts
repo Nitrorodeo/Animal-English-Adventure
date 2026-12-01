@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error -- Node est là en test ; le projet n'embarque pas ses types
+import { readFileSync } from 'node:fs';
 import habitat from '../ui/Habitat.tsx?raw';
 import { ARCHETYPES } from '../content/archetypes';
 import { SPECIES } from '../content/species';
@@ -11,6 +13,7 @@ import { actorGames } from './quests';
 import { loadGame, memoryStorage, saveGame } from './save';
 import { gameKey, getFamily, newGameState, withFamily, type GameState } from './state';
 
+const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const ids = ARCHETYPES.map((a) => a.id);
 /** réussit les jeux n° `from` à `to` (exclu) avec ce parent */
 function play(s: GameState, role: ParentRole, from: number, to: number, speciesId = 'lion'): GameState {
@@ -104,5 +107,12 @@ describe('naissances gagnées en jouant', () => {
     expect(habitat).toContain('{birth && !birth.ready && !night && (');
     expect(habitat).toContain('{birth?.ready && !night && (');
     expect(habitat.match(/setShowFamily\(true\)/g)).toHaveLength(1);
+  });
+
+  it('le compteur reste discret : une pastille, et le détail seulement une fois touchée', () => {
+    expect(habitat).toContain('className="birth-btn" onClick={toggle} aria-expanded={open}');
+    expect(habitat).toMatch(/\{open && \(\s*<div className="birth-panel"/);
+    const size = Number(/\.birth-btn \{[^}]*width: ([\d.]+)cqw/.exec(styles)![1]);
+    expect(size).toBeLessThanOrEqual(5);
   });
 });

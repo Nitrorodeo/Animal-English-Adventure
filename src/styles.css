@@ -173,9 +173,15 @@ small { font-weight: normal; opacity: 0.7; }
 
 .family-btn { position: absolute; right: 2%; top: 3%; z-index: 120; border: 0.2cqw solid #ffd3e2; border-radius: 99px; background: linear-gradient(180deg, #ffa8c4 0%, #ff6f99 55%, #f2507f 100%); color: #fff; text-shadow: 0 1px 1px #0004; font-size: 2.4cqw; font-weight: bold; padding: 0.8cqw 2cqw; box-shadow: 0 0.4cqw 0 #b8335f, 0 0.8cqw 1.8cqw #0005, inset 0 0.2cqw 0 #fff8; }
 .family-btn:active { translate: 0 0.3cqw; box-shadow: 0 0.1cqw 0 #b8335f, 0 0.3cqw 0.8cqw #0004; }
-/* bébé pas encore gagné : un compteur par parent à la place du bouton rose (2026-12-01) */
-.family-btn.waiting { display: flex; align-items: center; gap: 1cqw; border-radius: 2.4cqw; padding: 0.6cqw 1.2cqw; background: linear-gradient(180deg, #fffdf7, #ffe9f0); color: #7a3550; text-shadow: none; box-shadow: 0 0.4cqw 0 #e3a9bd, 0 0.8cqw 1.8cqw #0004; }
-.family-btn.waiting:active { box-shadow: 0 0.1cqw 0 #e3a9bd, 0 0.3cqw 0.8cqw #0004; }
+/* bébé pas encore gagné : petite pastille discrète, dont l'anneau se remplit ; le détail ne s'ouvre qu'au toucher (2026-12-01) */
+.birth-btn { position: absolute; right: 2%; top: 3%; z-index: 120; width: 4.4cqw; height: 4.4cqw; padding: 0.4cqw; border: none; border-radius: 50%; background: conic-gradient(#35b45a var(--part), #ffffff80 0); opacity: 0.85; box-shadow: 0 0.2cqw 0.6cqw #0003; cursor: pointer; }
+.birth-btn span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; background: #fff4f8; font-size: 2.2cqw; line-height: 1; }
+.birth-btn:hover, .birth-btn[aria-expanded='true'] { opacity: 1; }
+.birth-btn:active { translate: 0 0.2cqw; }
+/* zone de toucher plus large que le dessin */
+.birth-btn::after { content: ''; position: absolute; inset: -1cqw; border-radius: 50%; }
+.birth-panel { position: absolute; right: 2%; top: calc(3% + 5.2cqw); z-index: 121; display: flex; align-items: center; gap: 1cqw; border-radius: 2cqw; padding: 0.8cqw 1.2cqw; background: linear-gradient(180deg, #fffdf7, #ffe9f0); border: 0.2cqw solid #ffd3e2; color: #7a3550; font-weight: bold; box-shadow: 0 0.8cqw 1.8cqw #0004; animation: rise 0.25s ease-out; cursor: pointer; }
+.birth-panel small { font-size: 1.3cqw; opacity: 0.8; }
 .bc-baby { position: relative; font-size: 3.6cqw; line-height: 1; }
 .bc-baby b { position: absolute; right: -0.5cqw; bottom: -0.3cqw; min-width: 1.7cqw; height: 1.7cqw; border-radius: 99px; background: #f2507f; color: #fff; font-size: 1.3cqw; line-height: 1.7cqw; text-align: center; }
 .bc-parents { display: flex; flex-direction: column; gap: 0.3cqw; }

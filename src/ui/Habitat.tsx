@@ -1,5 +1,5 @@
 import { peekSpot } from '../game/peek';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { speech, type VoiceRole } from '../audio/speech';
 import { babyVoice, DEFAULT_PLAYER_NAME } from '../audio/voiceKey';
 import { TREASURES } from '../content/adventures';
@@ -425,13 +425,6 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
   const askForGames = () => {
     if (!birth) return;
     const waiting = birth.parents.filter((p) => p.left > 0);
-    const who = waiting.map((p) => ({ ...p, name: actorName(state, species, { speciesId: species.id, kind: 'adult', role: p.role }) }));
-    const list = (and: string, games: (n: number, name: string) => string) => who.map((p) => games(p.left, p.name)).join(and);
-    setToast(
-      state.settings.frenchHelp
-        ? `💞 Encore ${list(' et ', (n, name) => `${n} jeu${n > 1 ? 'x' : ''} avec ${name}`)}`
-        : `💞 ${list(' and ', (n, name) => `${n} game${n > 1 ? 's' : ''} with ${name}`)}`,
-    );
     const slow = state.settings.slowVoice;
     void speech.sequence([
       { text: BIRTH_SOON.en, opts: { slow } },
@@ -682,7 +675,7 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
           </div>
         )}
         {birth && !birth.ready && !night && (
-          <BirthCounter birth={birth} species={species} nameOfParent={(role) => actorName(state, species, { speciesId: species.id, kind: 'adult', role })} onTap={askForGames} />
+          <BirthCounter key={species.id} birth={birth} species={species} nameOfParent={(role) => actorName(state, species, { speciesId: species.id, kind: 'adult', role })} frenchHelp={state.settings.frenchHelp} onTap={askForGames} />
         )}
         {birth?.ready && !night && (
           <button className="family-btn pulse" onClick={() => setShowFamily(true)} aria-label="La famille">
@@ -859,32 +852,59 @@ export function Habitat({ state, setState, species: baseSpecies, biome: baseBiom
 export const UNLOCKS_SHOWN = 4;
 
 /** Carte « growing up » d'un bébé (une par bébé qui a grandi). */
-/** Bouton du bébé pas encore gagné : les jeux réussis avec chaque parent, en ronds à cocher (pas besoin de lire). */
-function BirthCounter({ birth, species, nameOfParent, onTap }: { birth: BirthProgress; species: SpeciesDef; nameOfParent: (role: ParentRole) => string; onTap: () => void }) {
+/** durée d'affichage du détail, s'il n'est pas refermé avant */
+const BIRTH_PANEL_MS = 8000;
+
+/**
+ * Bébé pas encore gagné : une petite pastille discrète (2026-12-01 : « ne pas gâcher le magnifique décor »), avec un
+ * anneau qui se remplit. Touchée, elle ouvre le détail des jeux réussis avec chaque parent, en ronds à cocher.
+ */
+function BirthCounter({ birth, species, nameOfParent, frenchHelp, onTap }: { birth: BirthProgress; species: SpeciesDef; nameOfParent: (role: ParentRole) => string; frenchHelp: boolean; onTap: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => setOpen(false), BIRTH_PANEL_MS);
+    return () => window.clearTimeout(t);
+  }, [open]);
+  const done = birth.parents.reduce((n, p) => n + p.done, 0);
+  const need = birth.parents.reduce((n, p) => n + p.need, 0);
   const label = birth.parents.map((p) => `${nameOfParent(p.role)} ${p.done} / ${p.need}`).join(', ');
+  const toggle = () => {
+    if (open) speech.stop();
+    else onTap();
+    setOpen(!open);
+  };
   return (
-    <button className="family-btn waiting" onClick={onTap} aria-label={`Baby ${birth.baby}: ${label}`}>
-      <span className="bc-baby" aria-hidden="true">
-        👶<b>{birth.baby}</b>
-      </span>
-      <span className="bc-parents" aria-hidden="true">
-        {birth.parents.map((p) => {
-          const art = spriteFor(species.id, { role: p.role });
-          return (
-            <span key={p.role} className={`bc-parent${p.left === 0 ? ' all' : ''}`}>
-              {art ? <img src={assetUrl(art)} alt="" draggable={false} /> : <span>{species.icon}</span>}
-              <span className="bc-name">{nameOfParent(p.role)}</span>
-              <span className="bc-dots">
-                {Array.from({ length: p.need }, (_, i) => (
-                  <i key={i} className={i < p.done ? 'on' : ''}>{i < p.done ? '✓' : ''}</i>
-                ))}
-              </span>
-              <span className="bc-count">{p.done}/{p.need}</span>
-            </span>
-          );
-        })}
-      </span>
-    </button>
+    <>
+      <button className="birth-btn" onClick={toggle} aria-expanded={open} aria-label={`Baby ${birth.baby}: ${label}`} style={{ '--part': `${(100 * done) / need}%` } as CSSProperties}>
+        <span aria-hidden="true">👶</span>
+      </button>
+      {open && (
+        <div className="birth-panel" onClick={toggle}>
+          <span className="bc-baby" aria-hidden="true">
+            👶<b>{birth.baby}</b>
+          </span>
+          <span className="bc-parents">
+            {birth.parents.map((p) => {
+              const art = spriteFor(species.id, { role: p.role });
+              return (
+                <span key={p.role} className={`bc-parent${p.left === 0 ? ' all' : ''}`}>
+                  {art ? <img src={assetUrl(art)} alt="" draggable={false} /> : <span>{species.icon}</span>}
+                  <span className="bc-name">{nameOfParent(p.role)}</span>
+                  <span className="bc-dots" aria-hidden="true">
+                    {Array.from({ length: p.need }, (_, i) => (
+                      <i key={i} className={i < p.done ? 'on' : ''}>{i < p.done ? '✓' : ''}</i>
+                    ))}
+                  </span>
+                  <span className="bc-count">{p.done}/{p.need}</span>
+                </span>
+              );
+            })}
+            {frenchHelp && <small>Jeux à réussir pour le bébé</small>}
+          </span>
+        </div>
+      )}
+    </>
   );
 }
 
