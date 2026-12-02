@@ -8,7 +8,7 @@ import { SPECIES } from '../content/species';
 import type { ActivityCtx, QuestScript, StepOf, Tier } from '../content/types';
 import { getBiome } from '../content/world';
 import { playCups } from './playCups';
-import { canAdvance, cupsAlike, revealTarget, runAction, startRun, UNOPENED, type RunAction, type RunResult } from './runner';
+import { canAdvance, cupsAlike, revealTarget, runAction, starShown, startRun, UNOPENED, type RunAction, type RunResult } from './runner';
 import { finalizeSteps } from './script';
 
 const TIERS: Tier[] = ['beginner', 'intermediate', 'expert'];
@@ -32,22 +32,25 @@ describe('le tour de magie remplace le cache-cache', () => {
     for (const t of TIERS) expect(build('hide_and_seek', t).some((s) => s.kind === 'seek')).toBe(false);
   });
 
-  it('plus on avance, plus il y a de paniers et de vitesse, sans jamais devenir illisible', () => {
+  it('plus on avance, plus il y a de paniers et de vitesse : vif dès le début (7 ans), jamais illisible', () => {
     expect(TIERS.map((t) => cupsOf(t)[0]!.cups.length)).toEqual([3, 3, 4]);
     const ms = TIERS.map((t) => Math.min(...cupsOf(t).map((s) => s.ms)));
     expect(ms[0]!).toBeGreaterThan(ms[1]!);
     expect(ms[1]!).toBeGreaterThan(ms[2]!);
-    expect(ms[2]!).toBeGreaterThanOrEqual(500);
+    expect(ms[2]!).toBeGreaterThanOrEqual(300);
+    expect(Math.max(...cupsOf('beginner').map((s) => s.ms))).toBeLessThanOrEqual(700);
+    expect(TIERS.map((t) => Math.min(...cupsOf(t).map((s) => s.swaps.length)))).toEqual([5, 7, 9]);
     expect(TIERS.map((t) => cupsOf(t).some((s) => s.mode === 'hide'))).toEqual([false, true, true]);
   });
 
   it('le mélange déplace vraiment l’étoile, jamais deux fois de suite le même échange', () => {
     for (const n of [3, 4])
+      for (const count of [5, 6, 7, 8, 9, 10])
       for (let seed = 1; seed < 60; seed++)
         for (let start = 0; start < n; start++) {
           const cups = CUP_COLORS.slice(0, n);
-          const sw = makeSwaps(n, 5, start, seed);
-          expect(sw).toHaveLength(5);
+          const sw = makeSwaps(n, count, start, seed);
+          expect(sw).toHaveLength(count);
           expect(mixCups(cups, sw).indexOf(cups[start]!)).not.toBe(start);
           sw.slice(1).forEach((s, i) => expect(s).not.toEqual(sw[i]));
         }
@@ -71,10 +74,16 @@ describe('le tour de magie remplace le cache-cache', () => {
     act({ type: 'tapCup', cup: r.state.cups!.star! }); // toucher un panier lance le tour
     expect(r.state.cups).toMatchObject({ phase: 'mix', lifted: [] });
     expect(cupsAlike(r.state.cups!)).toBe(true); // tous pareils : la couleur ne dit plus rien
+    const star = r.state.cups!.star!;
+    expect(starShown(r.state.cups!, star)).toBe(true); // le temps que le panier redescende
     // pendant le mélange, toucher ne fait rien
     act({ type: 'tapCup', cup: 'red' });
     expect(r.state.cups!.phase).toBe('mix');
-    for (let i = 0; i < 3; i++) act({ type: 'swap' });
+    // dès le premier échange et jusqu'à ce qu'on la trouve, l'étoile ne se voit plus du tout
+    for (let i = 0; i < 20 && r.state.cups!.phase === 'mix'; i++) {
+      act({ type: 'swap' });
+      expect(starShown(r.state.cups!, star)).toBe(false);
+    }
     expect(r.state.cups!.phase).toBe('pick');
     expect(cupsAlike(r.state.cups!)).toBe(true);
     const bad = r.state.cups!.order.filter((c) => c !== r.state.cups!.star);
@@ -85,8 +94,10 @@ describe('le tour de magie remplace le cache-cache', () => {
     expect(r.state.cups!.lifted).toEqual(bad);
     expect(revealTarget(sc, r.state)).toEqual({ cup: r.state.cups!.star });
     expect(canAdvance(sc, r.state)).toBe(false);
+    expect(r.state.cups!.order.some((c) => starShown(r.state.cups!, c))).toBe(false); // deux paniers vides levés, l'étoile toujours cachée
     act({ type: 'tapCup', cup: r.state.cups!.star! });
     expect(r.state.cups!.phase).toBe('done');
+    expect(starShown(r.state.cups!, star)).toBe(true);
     expect(canAdvance(sc, r.state)).toBe(true);
   });
 

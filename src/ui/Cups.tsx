@@ -6,7 +6,7 @@ import { markAt } from '../content/activities/magic';
 import type { Swap } from '../content/cups';
 import { COLORS } from '../content/props';
 import type { ColorId, PlaceDef } from '../content/types';
-import { cupsAlike, UNOPENED, type CupsState } from '../engine/runner';
+import { cupsAlike, starShown, UNOPENED, type CupsState } from '../engine/runner';
 
 /** Milieu d'un panier (en % du décor), de gauche à droite. */
 export const cupX = (rank: number, n: number) => 50 + (rank - (n - 1) / 2) * (n > 3 ? 13 : 15);
@@ -63,7 +63,7 @@ export function Cups({ cups, swaps, active, reveal, onTap }: CupsProps) {
         const up = cups.lifted.includes(c);
         return (
           <button key={c} className={`cup${up ? ' up' : ''}${active && !(up && cups.phase === 'pick') ? ' live' : ''}${reveal === c ? ' reveal' : ''}`} style={{ left: `${cupX(rank, n)}%`, zIndex: pass === 'front' ? 3 : pass === 'behind' ? 1 : 2 }} aria-label={alike ? 'basket' : `${COLORS[c].en} basket`} disabled={!active} onClick={() => onTap(c)}>
-            {cups.star === c && <span className="cups-star"><Star /></span>}
+            {starShown(cups, c) && <span className="cups-star"><Star /></span>}
             <span key={pass ? cups.swaps : 'still'} className={`cup-body ${pass}`}>
               <Basket color={alike ? null : c} />
             </span>

@@ -160,7 +160,8 @@ export function walkSteps(script: QuestScript, o: WalkOpts): string[] {
         if (!s.cups.includes(s.star)) err(i, `étoile sous un panier absent (${s.star})`);
         if (!s.swaps.length) err(i, 'paniers jamais mélangés');
         for (const [a, b] of s.swaps) if (a === b || a < 0 || b < 0 || a >= n || b >= n) err(i, `échange impossible (${a}, ${b})`);
-        if (s.ms < 400) err(i, 'mélange trop rapide pour être suivi des yeux');
+        // 300 ms : le plancher depuis le 2026-12-02 (« les gobelets bougent beaucoup plus vite »), encore suivable des yeux
+        if (s.ms < 300) err(i, 'mélange trop rapide pour être suivi des yeux');
         break;
       }
       case 'command': {

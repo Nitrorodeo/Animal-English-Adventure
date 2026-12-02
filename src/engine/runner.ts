@@ -21,6 +21,12 @@ export interface Utter {
 /** Paniers du tour de magie, dans l'ordre où on les voit (de gauche à droite). */
 /** Paniers tous pareils : dès « Abracadabra! » et jusqu'au premier panier soulevé — sinon il suffirait de retenir la couleur. */
 export const cupsAlike = (c: CupsState): boolean => c.phase === 'mix' || (c.phase === 'pick' && c.lifted.length === 0);
+/**
+ * L'étoile ne se voit que sous un panier soulevé (et le temps que son panier redescende, avant le premier échange).
+ * 2026-12-02, Westimmo : « qu'on ne voie pas l'étoile à un moment donné, il faut vraiment jouer le jeu jusqu'au bout » :
+ * dessinée en permanence, elle dépassait sous le panier qui passe derrière (il remonte et rapetisse).
+ */
+export const starShown = (c: CupsState, cup: ColorId): boolean => c.star === cup && (c.lifted.includes(cup) || (c.phase === 'mix' && c.swaps === 0));
 
 export interface CupsState {
   order: ColorId[];
