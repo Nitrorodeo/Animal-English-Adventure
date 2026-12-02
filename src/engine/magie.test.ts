@@ -37,15 +37,15 @@ describe('le tour de magie remplace le cache-cache', () => {
     const ms = TIERS.map((t) => Math.min(...cupsOf(t).map((s) => s.ms)));
     expect(ms[0]!).toBeGreaterThan(ms[1]!);
     expect(ms[1]!).toBeGreaterThan(ms[2]!);
-    expect(ms[2]!).toBeGreaterThanOrEqual(300);
-    expect(Math.max(...cupsOf('beginner').map((s) => s.ms))).toBeLessThanOrEqual(700);
-    expect(TIERS.map((t) => Math.min(...cupsOf(t).map((s) => s.swaps.length)))).toEqual([5, 7, 9]);
+    expect(ms[2]!).toBeGreaterThanOrEqual(220);
+    expect(Math.max(...cupsOf('beginner').map((s) => s.ms))).toBeLessThanOrEqual(500);
+    expect(TIERS.map((t) => Math.min(...cupsOf(t).map((s) => s.swaps.length)))).toEqual([6, 8, 10]);
     expect(TIERS.map((t) => cupsOf(t).some((s) => s.mode === 'hide'))).toEqual([false, true, true]);
   });
 
   it('le mélange déplace vraiment l’étoile, jamais deux fois de suite le même échange', () => {
     for (const n of [3, 4])
-      for (const count of [5, 6, 7, 8, 9, 10])
+      for (const count of [5, 6, 7, 8, 9, 10, 12])
       for (let seed = 1; seed < 60; seed++)
         for (let start = 0; start < n; start++) {
           const cups = CUP_COLORS.slice(0, n);

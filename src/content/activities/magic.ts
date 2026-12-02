@@ -54,12 +54,13 @@ function cupsFor(star: ColorId, n: number, turn: number): ColorId[] {
 
 /**
  * nombre d'échanges et durée de chacun (ms), pour les deux manches. 2026-12-02, Westimmo : « c'est une enfant de 7 ans,
- * elle est pas idiote […] les gobelets bougent beaucoup plus vite » : environ deux fois plus d'échanges, deux fois plus vifs.
+ * elle est pas idiote […] les gobelets bougent beaucoup plus vite », puis le même jour « Je veux que ce soit encore plus
+ * rapide » : environ trois fois plus vif qu'au départ, et plus d'échanges.
  */
 export const SPEEDS = {
-  beginner: [[5, 650], [6, 560]],
-  intermediate: [[7, 480], [8, 420]],
-  expert: [[9, 380], [10, 330]],
+  beginner: [[6, 460], [7, 400]],
+  intermediate: [[8, 340], [9, 300]],
+  expert: [[10, 270], [12, 240]],
 } as const;
 
 export const magicBaskets: ActivityDef = {
