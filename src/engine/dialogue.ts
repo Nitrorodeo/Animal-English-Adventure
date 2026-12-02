@@ -1,3 +1,4 @@
+import { ABRACADABRA, CUP_YES_NO, EMPTY_CUP, foundCup, GUESSED_CUP, guessCup, hintCup, underCup } from '../content/cups';
 import { NUMBERS } from '../content/props';
 import type { BiomeDef, Line, QuestScript, QuestStep, Speaker, TemplateVar } from '../content/types';
 
@@ -92,6 +93,26 @@ export function stepUtterances(s: QuestStep): Utterance[] {
         { who: s.speaker, line: s.hint, retry: true },
         { who: s.speaker, line: s.notHere },
         { who: s.hider, line: s.found },
+      ];
+    case 'cups':
+      return [
+        { who: s.speaker, line: s.line },
+        { who: s.speaker, line: ABRACADABRA },
+        { who: s.speaker, line: EMPTY_CUP },
+        ...(s.mode === 'watch'
+          ? [
+              { who: s.speaker, line: s.askLine },
+              { who: s.speaker, line: foundCup(s.star) },
+              { who: s.speaker, line: hintCup(s.star), retry: true },
+            ]
+          : [
+              ...s.cups.flatMap((c): Utterance[] => [
+                { who: 'narrator', line: underCup(c) },
+                { who: s.speaker, line: guessCup(c) },
+              ]),
+              ...CUP_YES_NO.map((o): Utterance => ({ who: 'narrator', line: o.line })),
+              { who: s.speaker, line: GUESSED_CUP },
+            ]),
       ];
     default:
       return [];

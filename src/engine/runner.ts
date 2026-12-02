@@ -4,7 +4,8 @@
  * l'état et jouer les phrases. Aucune pénalité : une erreur donne un indice, et après deux
  * erreurs la bonne réponse est montrée (la réussite est alors marquée « aidée »).
  */
-import type { ActAction, Line, MoveAction, PlaceId, PropPlacement, QuestScript, QuestStep, Speaker } from '../content/types';
+import { ABRACADABRA, EMPTY_CUP, firstGuess, foundCup, GUESSED_CUP, guessCup, hintCup, swapCups, underCup } from '../content/cups';
+import type { ActAction, ColorId, Line, MoveAction, PlaceId, PropPlacement, QuestScript, QuestStep, Speaker } from '../content/types';
 import { COUNT_WORDS, WELL_DONE } from './dialogue';
 import type { AnswerRecord } from './skills';
 
@@ -15,6 +16,24 @@ export interface Utter {
   line: Line;
   /** phrase d'indice : « Try again! » + indice */
   retry?: boolean;
+}
+
+/** Paniers du tour de magie, dans l'ordre où on les voit (de gauche à droite). */
+/** Paniers tous pareils : dès « Abracadabra! » et jusqu'au premier panier soulevé — sinon il suffirait de retenir la couleur. */
+export const cupsAlike = (c: CupsState): boolean => c.phase === 'mix' || (c.phase === 'pick' && c.lifted.length === 0);
+
+export interface CupsState {
+  order: ColorId[];
+  /** panier de l'étoile ; null tant que l'enfant ne l'a pas cachée */
+  star: ColorId | null;
+  /** paniers soulevés */
+  lifted: ColorId[];
+  /** show : on regarde où elle est ; hide : à l'enfant de la cacher ; placed : elle vient de le faire ;
+   *  mix : ils tournent ; pick : à l'enfant de trouver ; guess, guess2 : l'animal devine ; done : trouvée */
+  phase: 'show' | 'hide' | 'placed' | 'mix' | 'pick' | 'guess' | 'guess2' | 'done';
+  /** échanges déjà faits */
+  swaps: number;
+  ms: number;
 }
 
 export interface RunState {
@@ -46,7 +65,14 @@ export interface RunState {
   wearing: Partial<Record<Speaker, string[]>>;
   /** photos prises pendant la scène (points du décor), dans l'ordre */
   photos: string[];
+  /** chasse au trésor : point du décor → « ? » ou ce qu'on y a trouvé */
+  marks: Record<string, string>;
+  /** tour de magie en cours (reste à l'écran jusqu'à la fin du jeu) */
+  cups: CupsState | null;
 }
+
+/** Endroit pas encore fouillé de la chasse au trésor. */
+export const UNOPENED = '❓';
 
 export interface RunResult {
   state: RunState;
@@ -59,6 +85,10 @@ export type RunAction =
   | { type: 'tapProp'; prop: string }
   /** personnage touché : les rôles qu'il tient dans la scène (ex. ['actor', 'father']) */
   | { type: 'tapActor'; who: Speaker[] }
+  /** tour de magie : le mélange commence, un échange est terminé, un panier est touché */
+  | { type: 'shuffle' }
+  | { type: 'swap' }
+  | { type: 'tapCup'; cup: ColorId }
   | { type: 'advance' };
 
 /** Durée (ms) des étapes automatiques ; null = la joueuse avance elle-même. */
@@ -66,13 +96,13 @@ export function autoDelay(step: QuestStep | undefined): number | null {
   if (!step) return null;
   if (step.kind === 'moveTo') return 2400;
   if (step.kind === 'moveBack') return 1100;
-  if (step.kind === 'props') return 350;
+  if (step.kind === 'props' || step.kind === 'marks') return 350;
   if (step.kind === 'scene') return 1200;
   return null;
 }
 
 export function startRun(script: QuestScript): RunResult {
-  const base: RunState = { index: -1, place: script.biomeId, props: [], tapped: [], wrong: 0, feedback: null, bubble: null, moves: {}, acting: null, hiding: null, answers: [], treasure: null, travels: 0, night: false, wearing: {}, photos: [] };
+  const base: RunState = { index: -1, place: script.biomeId, props: [], tapped: [], wrong: 0, feedback: null, bubble: null, moves: {}, acting: null, hiding: null, answers: [], treasure: null, travels: 0, night: false, wearing: {}, photos: [], marks: {}, cups: null };
   return enter(script, base, 0);
 }
 
@@ -91,6 +121,13 @@ function enter(script: QuestScript, prev: RunState, i: number): RunResult {
     case 'tapActor':
       s.bubble = { who: step.speaker, line: step.line };
       break;
+    case 'cups':
+      s.bubble = { who: step.speaker, line: step.line };
+      s.cups = { order: [...step.cups], star: step.mode === 'watch' ? step.star : null, lifted: step.mode === 'watch' ? [step.star] : [], phase: step.mode === 'watch' ? 'show' : 'hide', swaps: 0, ms: step.ms };
+      break;
+    case 'marks':
+      s.marks = Object.fromEntries(step.show.map((id) => [id, UNOPENED]));
+      break;
     case 'scene':
       s.night = step.night;
       break;
@@ -99,7 +136,7 @@ function enter(script: QuestScript, prev: RunState, i: number): RunResult {
       s.hiding = { who: step.hider, at: step.hideAt, found: false };
       break;
     case 'travel':
-      s = { ...s, place: step.to, props: [], moves: {}, travels: s.travels + 1, bubble: { who: step.speaker, line: step.line } };
+      s = { ...s, place: step.to, props: [], moves: {}, marks: {}, cups: null, travels: s.travels + 1, bubble: { who: step.speaker, line: step.line } };
       break;
     case 'act':
       s.acting = { who: step.who, action: step.action };
@@ -141,6 +178,7 @@ export function canAdvance(script: QuestScript, s: RunState): boolean {
     case 'seek':
     case 'command':
     case 'tapActor':
+    case 'cups':
       return s.feedback === 'ok';
     default:
       return autoDelay(step) !== null; // étapes automatiques : avance forcée possible
@@ -177,8 +215,10 @@ export function runAction(script: QuestScript, s: RunState, a: RunAction): RunRe
     }
     case 'tapAnchor': {
       if (a.type !== 'tapAnchor') break;
+      // chasse au trésor : seuls les endroits encore marqués « ? » comptent, le reste du décor ne gronde pas
+      if (step.mark && s.marks[a.anchor] !== UNOPENED) break;
       if (a.anchor !== step.anchor) return failure(s, step.speaker, step.hint);
-      return success(step.photo ? { ...s, photos: [...s.photos, a.anchor] } : s, step.speaker, step.items, step.onCorrect);
+      return success({ ...s, ...(step.photo ? { photos: [...s.photos, a.anchor] } : {}), ...(step.mark ? { marks: { ...s.marks, [a.anchor]: step.mark } } : {}) }, step.speaker, step.items, step.onCorrect);
     }
     case 'command': {
       if (a.type !== 'choose') break;
@@ -231,6 +271,39 @@ export function runAction(script: QuestScript, s: RunState, a: RunAction): RunRe
       // pas ici : la phrase propre d'abord, puis l'indice
       return s.wrong >= 1 ? failure(s, step.speaker, step.hint) : failure(s, step.speaker, step.hint, step.notHere);
     }
+    case 'cups': {
+      const c = s.cups;
+      if (!c) break;
+      const to = (cups: Partial<CupsState>, bubble?: Utter): RunResult => ({ state: { ...s, cups: { ...c, ...cups }, ...(bubble ? { bubble } : {}) }, say: bubble ? [bubble] : [] });
+      const me = (line: Line): Utter => ({ who: step.speaker, line });
+      if (a.type === 'shuffle' && (c.phase === 'show' || c.phase === 'placed')) return to({ phase: 'mix', lifted: [] }, me(ABRACADABRA));
+      if (a.type === 'swap' && c.phase === 'mix') {
+        const order = swapCups(c.order, step.swaps[c.swaps]!);
+        const swaps = c.swaps + 1;
+        if (swaps < step.swaps.length) return to({ order, swaps });
+        return step.mode === 'watch' ? to({ order, swaps, phase: 'pick' }, me(step.askLine)) : to({ order, swaps, phase: 'guess' }, me(guessCup(firstGuess(order, c.star!))));
+      }
+      if (a.type === 'tapCup' && c.order.includes(a.cup)) {
+        // toucher un panier lance aussi le tour : pas besoin de viser la baguette
+        if (c.phase === 'show') return runAction(script, s, { type: 'shuffle' });
+        if (c.phase === 'hide') return to({ phase: 'placed', star: a.cup, lifted: [a.cup] }, { who: 'narrator', line: underCup(a.cup) });
+        if (c.phase !== 'pick' || c.lifted.includes(a.cup)) break;
+        const lifted = [...c.lifted, a.cup];
+        if (a.cup === c.star) return success({ ...s, cups: { ...c, lifted, phase: 'done' } }, step.speaker, step.items, foundCup(a.cup));
+        // vide : le panier reste levé, les couleurs reviennent, et l'animal dit où chercher
+        const f = failure({ ...s, cups: { ...c, lifted } }, step.speaker, hintCup(c.star!));
+        return { ...f, say: [me(EMPTY_CUP), ...f.say] };
+      }
+      if (a.type === 'choose' && (c.phase === 'guess' || c.phase === 'guess2') && (a.option === 0 || a.option === 1)) {
+        const right = (c.phase === 'guess2') === (a.option === 0);
+        // dans tous les cas le panier se soulève : on voit ensemble si c'était vrai
+        const next = { ...s, wrong: s.wrong + (right ? 0 : 1) };
+        if (c.phase === 'guess2') return success({ ...next, cups: { ...c, lifted: [...c.lifted, c.star!], phase: 'done' } }, step.speaker, step.items, GUESSED_CUP);
+        const ask = me(guessCup(c.star!));
+        return { state: { ...next, cups: { ...c, lifted: [firstGuess(c.order, c.star!)], phase: 'guess2' }, bubble: ask }, say: [me(EMPTY_CUP), ask] };
+      }
+      break;
+    }
     default:
       break;
   }
@@ -238,10 +311,11 @@ export function runAction(script: QuestScript, s: RunState, a: RunAction): RunRe
 }
 
 /** Bonne réponse à mettre en évidence (aide après deux erreurs). */
-export function revealTarget(script: QuestScript, s: RunState): { anchor?: string; props?: string[]; option?: number; actor?: Speaker } | null {
+export function revealTarget(script: QuestScript, s: RunState): { anchor?: string; props?: string[]; option?: number; actor?: Speaker; cup?: ColorId } | null {
   const step = script.steps[s.index];
   if (!step || s.wrong < 2 || s.feedback === 'ok') return null;
   if (step.kind === 'ask') return { option: step.options.findIndex((o) => o.correct) };
+  if (step.kind === 'cups') return s.cups?.phase === 'pick' && s.cups.star ? { cup: s.cups.star } : null;
   if (step.kind === 'tapAnchor') return { anchor: step.anchor };
   if (step.kind === 'seek') return { anchor: step.hideAt };
   if (step.kind === 'tapActor') return { actor: step.target };

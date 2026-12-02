@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { speech, type VoiceRole } from '../audio/speech';
 import { FAMILY_LINES } from '../content/dialogues';
-import type { Line, QuestScript, Speaker } from '../content/types';
+import type { ColorId, Line, QuestScript, Speaker } from '../content/types';
 import { say as sayUi } from '../content/utterances';
 import { fillLine, type Vars } from '../engine/dialogue';
 import { canGoBack, remember, stepBack } from '../engine/history';
@@ -60,6 +60,16 @@ export function useQuest(script: QuestScript, vars: (place: string) => Vars, cas
     return () => clearTimeout(t);
   }, [state.index, step, script]);
 
+  // tour de magie : les paniers tournent tout seuls, un échange après l'autre
+  const { phase, swaps, ms } = state.cups ?? {};
+  useEffect(() => {
+    if (phase !== 'mix' && phase !== 'placed') return;
+    // après « Under the red basket! », on laisse finir la phrase avant de mélanger
+    const d = phase === 'placed' ? 2400 : swaps === 0 ? 1100 : ms!;
+    const t = setTimeout(() => setRun((r) => runAction(script, r.state, { type: phase === 'placed' ? 'shuffle' : 'swap' })), d);
+    return () => clearTimeout(t);
+  }, [phase, swaps, ms, script]);
+
   useEffect(
     () => () => {
       token.current++;
@@ -106,9 +116,13 @@ export function useQuest(script: QuestScript, vars: (place: string) => Vars, cas
     tapAnchor: (anchor: string) => act({ type: 'tapAnchor', anchor }),
     tapProp: (prop: string) => act({ type: 'tapProp', prop }),
     tapActor: (who: Speaker[]) => act({ type: 'tapActor', who }),
+    shuffle: () => act({ type: 'shuffle' }),
+    tapCup: (cup: ColorId) => act({ type: 'tapCup', cup }),
     /** l'étape attend un toucher sur le décor */
     wantsAnchor: !!step && (step.kind === 'tapAnchor' || step.kind === 'seek') && state.feedback !== 'ok',
     wantsProp: !!step && step.kind === 'tapProps' && state.feedback !== 'ok',
+    /** l'étape attend un toucher sur un panier du tour de magie */
+    wantsCup: !!step && step.kind === 'cups' && state.feedback !== 'ok' && (phase === 'show' || phase === 'hide' || phase === 'pick'),
     /** l'étape attend un toucher sur un membre de la famille (« Simon says! ») */
     wantsActor: !!step && step.kind === 'tapActor' && state.feedback !== 'ok',
     replay,

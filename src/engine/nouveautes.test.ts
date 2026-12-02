@@ -39,7 +39,7 @@ function withBabies(): { state: GameState; mia: ActorRef; tom: ActorRef } {
 
 const ctx = (state: GameState, actor: ActorRef, biome = 'africa_baobab'): QuestContext => ({ state, species: lion, biome: getBiome(biome), actor, rng: createRng(7) });
 const answers = (script: QuestScript): AnswerRecord[] =>
-  script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' ? [{ items: s.items, correct: true, aided: false }] : []));
+  script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'cups' ? [{ items: s.items, correct: true, aided: false }] : []));
 
 describe('changer le nom des animaux', () => {
   it('un bébé change de nom ; frère et sœur ne portent pas le même prénom', () => {

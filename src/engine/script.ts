@@ -58,7 +58,7 @@ export function finalizeSteps(steps: readonly QuestStep[], o: FinalizeOpts): Que
 // ---------------------------------------------------------------------------
 
 /** Étapes qui sont une question ou un toucher : celles qu'on se partage entre personnages. */
-const INTERACTIVE: readonly QuestStep['kind'][] = ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek'];
+const INTERACTIVE: readonly QuestStep['kind'][] = ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek', 'cups'];
 
 /** Part gardée par chaque personnage, sur 4 : débutant la moitié (1 à 2 interactions par personnage), ensuite les trois quarts (l'expert reste presque entier). */
 export const SHARE_KEPT: Readonly<Record<Tier, number>> = { beginner: 2, intermediate: 3, expert: 3 };
@@ -132,6 +132,7 @@ export function walkSteps(script: QuestScript, o: WalkOpts): string[] {
   let place: PlaceDef = start;
   const continent = place.continentId;
   let shown = new Map<string, { prop: string; spot: number }>();
+  let marked = new Set<string>();
   const hasAnchor = (id: string) => place.anchors.some((a) => a.id === id);
 
   script.steps.forEach((s, i) => {
@@ -146,7 +147,22 @@ export function walkSteps(script: QuestScript, o: WalkOpts): string[] {
         break;
       case 'tapAnchor':
         if (!hasAnchor(s.anchor)) err(i, `point du décor absent (${s.anchor})`);
+        if (s.mark && !marked.delete(s.anchor)) err(i, `endroit sans « ? » (${s.anchor})`);
         break;
+      case 'marks':
+        for (const id of s.show) if (!hasAnchor(id)) err(i, `point du décor absent (${id})`);
+        if (new Set(s.show).size !== s.show.length) err(i, 'deux « ? » au même endroit');
+        marked = new Set(s.show);
+        break;
+      case 'cups': {
+        const n = s.cups.length;
+        if (n < 3 || new Set(s.cups).size !== n) err(i, 'il faut au moins trois paniers de couleurs différentes');
+        if (!s.cups.includes(s.star)) err(i, `étoile sous un panier absent (${s.star})`);
+        if (!s.swaps.length) err(i, 'paniers jamais mélangés');
+        for (const [a, b] of s.swaps) if (a === b || a < 0 || b < 0 || a >= n || b >= n) err(i, `échange impossible (${a}, ${b})`);
+        if (s.ms < 400) err(i, 'mélange trop rapide pour être suivi des yeux');
+        break;
+      }
       case 'command': {
         const doable = s.options.filter((x) => x.action);
         if (s.need < 1 || doable.length < s.need) err(i, `pas assez d'ordres possibles (${doable.length} < ${s.need})`);
@@ -215,6 +231,7 @@ export function walkSteps(script: QuestScript, o: WalkOpts): string[] {
           place = to;
         }
         shown = new Map();
+        marked = new Set();
         break;
       }
       case 'act':

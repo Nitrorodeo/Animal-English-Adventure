@@ -73,10 +73,13 @@ export function ask(speaker: Speaker, en: string, fr: string, options: ResponseO
   };
 }
 
-export function tap(speaker: Speaker, en: string, fr: string, anchor: string, hint: Pair | Line, items: string[], x: StepGate & { onCorrect?: Pair | Line; photo?: boolean } = {}): QuestStep {
-  const { onCorrect, photo, ...gate } = x;
-  return { kind: 'tapAnchor', speaker, line: L(en, fr), anchor, hint: line(hint), items, ...(onCorrect ? { onCorrect: line(onCorrect) } : {}), ...(photo ? { photo } : {}), ...gate };
+export function tap(speaker: Speaker, en: string, fr: string, anchor: string, hint: Pair | Line, items: string[], x: StepGate & { onCorrect?: Pair | Line; photo?: boolean; mark?: string } = {}): QuestStep {
+  const { onCorrect, photo, mark, ...gate } = x;
+  return { kind: 'tapAnchor', speaker, line: L(en, fr), anchor, hint: line(hint), items, ...(onCorrect ? { onCorrect: line(onCorrect) } : {}), ...(photo ? { photo } : {}), ...(mark ? { mark } : {}), ...gate };
 }
+
+/** Chasse au trésor : les « ? » posés sur le décor. */
+export const marks = (show: string[], gate: StepGate = {}): QuestStep => ({ kind: 'marks', show, ...gate });
 
 /** Jeu d'ordres : la joueuse touche des cartes (« Jump! ») et le personnage obéit. */
 export function command(speaker: Speaker, en: string, fr: string, options: CommandOption[], need: number, items: string[], x: StepGate & { onCorrect?: Pair | Line } = {}): QuestStep {

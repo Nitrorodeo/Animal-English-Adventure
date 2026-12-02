@@ -6,7 +6,8 @@ import { AFRICA_ACTIVITIES } from './africa';
 import { WORLD_ACTIVITIES } from './world';
 import { SPECIES_ACTIVITIES } from './species';
 import { familyOrders, yesOrNo } from './play';
-import { animalAbilities, compareObjects, countObjects, describeActions, hideAndSeek, identifyColors, weatherCheck } from './games';
+import { animalAbilities, compareObjects, countObjects, describeActions, identifyColors, weatherCheck } from './games';
+import { magicBaskets, treasureHunt } from './magic';
 
 export const ACTIVITIES: readonly ActivityDef[] = [
   greeting,
@@ -16,7 +17,8 @@ export const ACTIVITIES: readonly ActivityDef[] = [
   findFood,
   countObjects,
   identifyColors,
-  hideAndSeek,
+  magicBaskets,
+  treasureHunt,
   weatherCheck,
   animalAbilities,
   compareObjects,

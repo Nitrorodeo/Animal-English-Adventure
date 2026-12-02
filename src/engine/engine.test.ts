@@ -21,7 +21,7 @@ import { clampSpeechSpeed, getFamily, newGameState, SPEECH_SPEED, withFamily, ty
 
 /** Joue un script en répondant juste du premier coup (ou avec une erreur avant si `aided`). */
 function answersFor(script: QuestScript, aided = false): AnswerRecord[] {
-  return script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' ? [{ items: s.items, correct: true, aided }] : []));
+  return script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'cups' ? [{ items: s.items, correct: true, aided }] : []));
 }
 
 function ctx(state: GameState, speciesId: string, biomeId: BiomeId, actor: ActorRef, seed = 1): QuestContext {

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { PLACES } from '../content/places';
 import type { QuestScript } from '../content/types';
 import { stepUtterances } from './dialogue';
+import { playCups } from './playCups';
 import { autoDelay, canAdvance, isFinished, revealTarget, runAction, startRun, type RunResult, type RunState, type Utter } from './runner';
 import { activityVariants, adventureVariants, STRUCTURAL_CONFIGS } from './variants';
 
@@ -61,6 +62,8 @@ function play(script: QuestScript, mistakes: number): string[] {
       if (mistakes >= 2 && revealTarget(script, r.state)?.actor !== step.target) errors.push(`${script.id} #${s.index}: aide absente`);
       act({ type: 'tapActor', who: ['actor', step.target] });
       if (r.state.acting?.who !== step.target) errors.push(`${script.id} #${s.index}: le personnage touché ne bouge pas`);
+    } else if (step.kind === 'cups') {
+      playCups(() => r.state, act, mistakes);
     } else if (step.kind === 'command') {
       // « Fly! » d'abord (réponse drôle, sans progrès), puis les ordres faisables jusqu'au compte
       const silly = step.options.findIndex((o) => !o.action);

@@ -31,7 +31,7 @@ const rank = (s: string) => ORDER.indexOf(s as (typeof ORDER)[number]);
 const ONE_SPRITE_ONLY: string[] = [];
 
 function answersFor(script: QuestScript): AnswerRecord[] {
-  return script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'tapActor' ? [{ items: s.items, correct: true, aided: false }] : []));
+  return script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'cups' || s.kind === 'tapActor' ? [{ items: s.items, correct: true, aided: false }] : []));
 }
 
 function withTwoBabies(speciesId: string): GameState {

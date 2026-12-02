@@ -20,7 +20,7 @@ const father: ActorRef = { speciesId: 'lion', kind: 'adult', role: 'father' };
 const mother: ActorRef = { speciesId: 'lion', kind: 'adult', role: 'mother' };
 const ctx = (state: GameState, actor: ActorRef): QuestContext => ({ state, species: getSpecies('lion'), biome: getBiome('africa_baobab'), actor, rng: createRng(1) });
 const answers = (script: QuestScript): AnswerRecord[] =>
-  script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' ? [{ items: s.items, correct: true, aided: false }] : []));
+  script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'cups' ? [{ items: s.items, correct: true, aided: false }] : []));
 const finish = (state: GameState, script: QuestScript, mechanic: string, actor: ActorRef) =>
   applyQuestOutcome(state, { script, mechanic, actor, answers: answers(script), continentId: 'africa' }).state;
 

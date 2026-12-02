@@ -1,6 +1,9 @@
-import { paceOf } from './voiceKey';
+import { clipOf } from './clips';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { say, SPEED_SAMPLE } from '../content/utterances';
+
+/** débit propre à la phrase d'essai (mesuré à l'enregistrement) */
+const PACE = clipOf(SPEED_SAMPLE.text, SPEED_SAMPLE.role, [])!.pace!;
 
 /** Faux lecteur audio : enregistre les lectures, finit à la demande. */
 class FakeAudio extends EventTarget {
@@ -106,7 +109,7 @@ describe('lecture des voix', () => {
       s.setSpeed(speed);
       const p = s.speak(SPEED_SAMPLE.text, { role: SPEED_SAMPLE.role, slow });
       await flush();
-      const r = FakeAudio.last.playbackRate / paceOf(SPEED_SAMPLE.role); // sans la correction propre à la voix
+      const r = FakeAudio.last.playbackRate / PACE; // sans le débit propre à la phrase
       expect(FakeAudio.last.preservesPitch).toBe(true);
       FakeAudio.last.end();
       await p;
@@ -127,7 +130,7 @@ describe('lecture des voix', () => {
     s.setSpeed(0.8);
     const p = s.speak(SPEED_SAMPLE.text, { role: SPEED_SAMPLE.role });
     await flush();
-    const pace = paceOf(SPEED_SAMPLE.role);
+    const pace = PACE;
     expect(FakeAudio.last.playbackRate).toBeCloseTo(1 * pace);
     s.setSpeed(1.2);
     expect(FakeAudio.last.playbackRate).toBeCloseTo(1.5 * pace);

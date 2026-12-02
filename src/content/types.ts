@@ -308,6 +308,29 @@ export type QuestStep = StepGate &
         onCorrect?: Line;
         /** prendre une photo de ce point du décor (flash, rangée dans l'album) */
         photo?: boolean;
+        /** chasse au trésor : ce qui apparaît à cet endroit quand on le trouve (🧦, 👑…) ; seuls les endroits marqués comptent */
+        mark?: string;
+      }
+    /** chasse au trésor : pose un « ? » sur ces points du décor (ou les retire tous, si la liste est vide) */
+    | { kind: 'marks'; show: string[] }
+    /** tour de magie : une étoile sous un panier, les paniers se mélangent (content/cups.ts) */
+    | {
+        kind: 'cups';
+        speaker: Speaker;
+        /** watch : l'enfant cherche l'étoile ; hide : c'est elle qui la cache, l'animal devine */
+        mode: 'watch' | 'hide';
+        line: Line;
+        /** paniers de gauche à droite, avant le mélange */
+        cups: ColorId[];
+        /** panier de l'étoile (watch) */
+        star: ColorId;
+        /** échanges (rangs), dans l'ordre */
+        swaps: (readonly [number, number])[];
+        /** durée d'un échange */
+        ms: number;
+        /** « Where is the star? » après le mélange (watch) */
+        askLine: Line;
+        items: string[];
       }
     | { kind: 'moveTo'; anchor: string; action: MoveAction; who?: Speaker }
     | { kind: 'moveBack'; who?: Speaker }

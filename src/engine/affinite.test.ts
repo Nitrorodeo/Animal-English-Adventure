@@ -98,7 +98,7 @@ describe('chacun ses jeux', () => {
    * un personnage. On joue 15 soirs de suite la première carte proposée, dans les décors de la famille, tour à tour.
    */
   const answersFor = (script: QuestScript): AnswerRecord[] =>
-    script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'tapActor' ? [{ items: s.items, correct: true, aided: false }] : []));
+    script.steps.flatMap((s) => (s.kind === 'ask' || s.kind === 'tapAnchor' || s.kind === 'tapProps' || s.kind === 'seek' || s.kind === 'cups' || s.kind === 'tapActor' ? [{ items: s.items, correct: true, aided: false }] : []));
   describe.each(FAMILIES.map((s) => [s.id] as const))('15 soirs de suite sans s’ennuyer — %s', (speciesId) => {
     const sp = FAMILIES.find((s) => s.id === speciesId)!;
     const who: [string, ActorRef, number][] = [

@@ -1,5 +1,5 @@
 /**
- * Jeux courts : compter, trouver la couleur, cache-cache, météo et habits, capacités de
+ * Jeux courts : compter, trouver la couleur, météo et habits, capacités de
  * l'animal, grand / petit, « que fait Papa ? ». Les objets à compter et les formes colorées
  * viennent du vocabulaire propre au continent (props.ts).
  */
@@ -9,23 +9,18 @@ import {
   ABILITY_WORDS,
   ACTION_WORDS,
   act,
-  anchor,
   ask,
   cap,
   clearProps,
   end,
   heShe,
-  hidingPlaces,
   L,
-  nameable,
   no,
   ok,
   pickStable,
   prop,
   props,
   say,
-  seek,
-  sibWord,
   spotsFor,
   tapProps,
 } from './kit';
@@ -138,35 +133,6 @@ export const identifyColors: ActivityDef = {
     steps.push(clearProps(), end('actor', 'You know your colours! Bravo!', 'Tu connais tes couleurs ! Bravo !'));
     return steps;
   },
-};
-
-// ---------------------------------------------------------------------------
-// 2.3 — Cache-cache (derrière un objet du décor marqué « hide »)
-// ---------------------------------------------------------------------------
-
-export const hideAndSeek: ActivityDef = {
-  id: 'hide_and_seek',
-  choices: (c) => (nameable(c.place).length >= 3 ? hidingPlaces(c.place).map((a) => a.id) : []),
-  build(c, _tier, choice) {
-    const a = anchor(c.place, choice);
-    if (!a) return undefined;
-    const others = nameable(c.place).filter((x) => x.word !== a.word);
-    const where: ResponseOption[] = [ok(`Behind the ${a.word}!`, `Derrière ${a.wordFr} !`), ...others.slice(0, 3).map((x) => no(`Behind the ${x.word}!`, `Derrière ${x.wordFr} !`))];
-    const second = hidingPlaces(c.place).find((x) => x.id !== a.id) ?? a;
-    const sex = babySex(c);
-    const babyActor = c.actorKind === 'baby';
-    const hider = babyActor ? 'sibling' : 'baby';
-    const who: Line = babyActor ? (sex ? L(`Now my ${sibWord(other(sex)).en} is hiding!`, `Maintenant, c'est mon ${sibWord(other(sex)).fr} qui se cache !`) : L('Now my little one is hiding!', 'Maintenant, mon petit se cache !')) : L(`Now our ${c.species.babyWord.en} is hiding!`, `Maintenant, notre ${c.species.babyWord.fr} se cache !`);
-    return [
-      say('actor', "Let's play hide and seek! Close your eyes! One, two, three…", 'Jouons à cache-cache ! Ferme les yeux ! Un, deux, trois…', {}, 'happy'),
-      seek('actor', 'actor', a.id, { line: ['Ready! Where am I? Find me!', 'Prêt ! Où suis-je ? Trouve-moi !'], hint: [`I'm behind the ${a.word}!`, `Je suis derrière ${a.wordFr} !`], notHere: ['Not here! Look again!', 'Pas ici ! Cherche encore !'], found: ['Peekaboo! You found me!', 'Coucou ! Tu m’as trouvé !'] }, ['hide_and_seek', a.word]),
-      ask('actor', 'Where was I hiding?', 'Où étais-je caché ?', where, [`I was behind the ${a.word}!`, `J'étais derrière ${a.wordFr} !`], ['behind', a.word], { minTier: 'intermediate', onCorrect: L(`Yes! Behind the ${a.word}!`, `Oui ! Derrière ${a.wordFr} !`) }),
-      say('actor', who.en, who.fr, { minTier: 'expert', needs: babyActor ? 'sibling' : 'baby' }),
-      seek(hider, hider, second.id, { line: ['Hee hee! Where am I?', 'Hi hi ! Où suis-je ?'], hint: [`I'm behind the ${second.word}!`, `Je suis derrière ${second.wordFr} !`], notHere: ['Not here!', 'Pas ici !'], found: ['Oh! You found me!', 'Oh ! Tu m’as trouvé !'] }, ['hide_and_seek', second.word], { minTier: 'expert', needs: babyActor ? 'sibling' : 'baby' }),
-      end('actor', 'That was fun! You are good at hide and seek!', 'Trop drôle ! Tu es forte à cache-cache !'),
-    ];
-  },
-  memoryEvent: () => 'played_hide_and_seek',
 };
 
 // ---------------------------------------------------------------------------

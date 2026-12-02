@@ -9,6 +9,14 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_voices as g  # noqa: E402
+from gentle import cores_for  # noqa: E402
+
+
+class Gentle(unittest.TestCase):
+    """2026-12-01 : l'enregistrement ne doit plus jamais bloquer l'ordinateur."""
+
+    def test_few_cores(self):
+        self.assertEqual([cores_for(n) for n in (1, 2, 4, 8, 16, 64)], [1, 1, 1, 2, 4, 4])
 
 
 class FakeKokoro:
@@ -105,6 +113,14 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual((self.out / name).read_bytes(), b"archive")
         self.assertTrue((self.arc / name).exists(), "l'archive garde sa copie")
 
+    def test_voice_wanted_again_during_render_stays(self):
+        name = self.put(self.out, "af_bella", "A red balloon!", b"neuf")
+        plan = g.make_plan([], self.out, self.arc)
+        self.assertEqual(plan.archive, [name])
+        plan.wanted[name] = ("af_bella", "A red balloon!")  # redite lente qui reprend ce nom
+        self.assertEqual(g.archive_unused(plan, self.out, self.arc, today="2026-12-02"), 0)
+        self.assertEqual((self.out / name).read_bytes(), b"neuf")
+
     def test_archive_never_overwrites_a_different_sound(self):
         name = self.put(self.arc, "bm_daniel", "Bye!", b"premier")
         self.put(self.out, "bm_daniel", "Bye!", b"second")
@@ -128,6 +144,37 @@ class ArchiveTest(unittest.TestCase):
         self.assertTrue((self.out / old).exists())
         self.assertFalse(self.arc.exists())
         self.assertFalse((Path(self.tmp.name) / "manifest.json").exists())
+
+    def test_target_rate_grows_with_length(self):
+        rates = [g.target_rate(n) for n in (1, 2, 3, 6, 10, 20)]
+        self.assertEqual(rates, sorted(rates))
+        self.assertLess(g.target_rate(20), 3.0)
+
+    def test_pace_is_per_line_and_never_faster(self):
+        sr = 24000
+        t = np.linspace(0, 0.5, sr // 2, dtype=np.float32)
+        quick = 0.3 * np.sin(2 * np.pi * 220 * t).astype(np.float32)
+        orig, g.syllables = g.syllables, lambda text, voice: 2
+        try:
+            # 2 syllabes en 0,5 s = 4 par seconde ; visé : 2
+            self.assertAlmostEqual(g.raw_pace("x", "af_bella", quick, sr), 0.5, delta=0.03)
+            slow = np.tile(quick, 6)
+            self.assertEqual(g.raw_pace("x", "af_bella", slow, sr), 1.0)
+        finally:
+            g.syllables = orig
+        self.assertEqual(g.pace_percent(0.4), round(100 * g.PACE_MIN))
+        self.assertEqual(g.pace_percent(0.724), 72)
+
+    def test_silence_does_not_count_as_speech(self):
+        sr = 24000
+        tone = 0.3 * np.sin(2 * np.pi * 220 * np.linspace(0, 0.5, sr // 2, dtype=np.float32)).astype(np.float32)
+        both = np.concatenate([tone, np.zeros(sr, dtype=np.float32), tone])
+        self.assertAlmostEqual(g.spoken_seconds(both, sr), 1.0, delta=0.05)
+
+    def test_slow_line_has_its_own_name(self):
+        plain = g.file_name("af_bella", "Hi!")
+        self.assertEqual(plain, g.file_name("af_bella", "Hi!", {"af_bella|Bye!": 0.5}))
+        self.assertNotEqual(plain, g.file_name("af_bella", "Hi!", {"af_bella|Hi!": 0.5}))
 
     def test_script_has_no_deletion_of_unused_voices(self):
         src = (Path(g.__file__)).read_text(encoding="utf-8")

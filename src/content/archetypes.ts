@@ -16,7 +16,7 @@ export const ARCHETYPES: readonly QuestArchetype[] = [
   a({ roles: ['mother', 'baby'], minStage: 'little', id: 'count_objects', titleEn: 'Let’s count', titleFr: 'Compter', icon: '🔢', skillIds: ['1.3'], mechanic: 'count', requiredAnchors: [], implemented: true }),
   a({ roles: ['mother', 'baby'], minStage: 'little', id: 'identify_colors', titleEn: 'Find the colour', titleFr: 'Trouver la couleur', icon: '🎨', skillIds: ['1.2'], mechanic: 'identify', requiredAnchors: [], implemented: true }),
   a({ id: 'follow_tracks', titleEn: 'Follow the footprints', titleFr: 'Suivre les empreintes', icon: '🐾', skillIds: ['2.3', '2.6', '3.2'], mechanic: 'guide', requiredAnchors: [], roles: ['father'], allowedBiomes: ['africa_plains', 'africa_acacia_plain', 'africa_green_meadow', 'na_prairie', 'na_bison_prairie', 'europe_forest', 'an_snowfield', 'na_redwoods', 'na_redwood_trail', 'europe_fox_snow'], implemented: true }),
-  a({ roles: ['father', 'baby'], minStage: 'little', id: 'hide_and_seek', titleEn: 'Hide and seek', titleFr: 'Cache-cache', icon: '🙈', skillIds: ['2.3', '2.6'], mechanic: 'locate', requiredAnchors: [], implemented: true }),
+  a({ roles: ['father', 'baby'], minStage: 'little', id: 'hide_and_seek', titleEn: 'Magic baskets', titleFr: 'Le tour de magie', icon: '🎩', skillIds: ['2.3', '1.2'], mechanic: 'locate', requiredAnchors: [], implemented: true }),
   a({ id: 'find_family', titleEn: 'Find my family', titleFr: 'Retrouver sa famille', icon: '👪', skillIds: ['1.1', '2.1', '2.6'], mechanic: 'social', requiredAnchors: [] }),
   a({ roles: ['mother', 'baby'], id: 'family_presentation', titleEn: 'Meet my family', titleFr: 'Présenter la famille', icon: '🏡', skillIds: ['1.1', '2.1'], mechanic: 'talk', requiredAnchors: [], implemented: true }),
   a({ id: 'build_shelter', titleEn: 'Build a shelter', titleFr: 'Construire un abri', icon: '🛖', skillIds: ['2.5', '3.2'], mechanic: 'build', requiredAnchors: [] }),
@@ -56,6 +56,7 @@ export const ARCHETYPES: readonly QuestArchetype[] = [
   a({ id: 'quiz_beginner', titleEn: 'Quiz time!', titleFr: 'Le grand quiz', icon: '🏆', skillIds: ['1.8'], mechanic: 'puzzle', requiredAnchors: [], roles: ['mother', 'baby'], minStage: 'young', implemented: true }),
   a({ id: 'quiz_intermediate', titleEn: 'Super quiz!', titleFr: 'Le super quiz', icon: '🏅', skillIds: ['2.8'], mechanic: 'puzzle', requiredAnchors: [], roles: ['father', 'baby'], minStage: 'companion', implemented: true }),
   a({ id: 'solve_mystery', titleEn: 'Who is it?', titleFr: "L'énigme : qui est-ce ?", icon: '🕵️', skillIds: ['2.8', '3.7', '3.8'], mechanic: 'puzzle', requiredAnchors: [], roles: ['father', 'baby'], minStage: 'young', implemented: true }),
+  a({ roles: ['mother', 'baby'], minStage: 'little', id: 'treasure_hunt', titleEn: 'Treasure hunt', titleFr: 'La chasse au trésor', icon: '💎', skillIds: ['2.3', '2.6'], mechanic: 'locate', requiredAnchors: [], minAnchorCount: 3, implemented: true }),
   // jeux propres à chaque espèce (src/content/activities/species/)
   ...SPECIES_ARCHETYPES,
 ];
@@ -85,7 +86,7 @@ export const MECHANIC_LABELS: Readonly<Record<string, { icon: string; en: string
   teach: { icon: '📚', en: 'new words', fr: 'apprendre des mots' },
   count: { icon: '🔢', en: 'counting', fr: 'compter' },
   identify: { icon: '🎨', en: 'finding things', fr: 'reconnaître' },
-  locate: { icon: '🙈', en: 'hide and seek', fr: 'chercher, cacher' },
+  locate: { icon: '🔍', en: 'looking for things', fr: 'chercher' },
   social: { icon: '🤗', en: 'feelings', fr: 'les émotions' },
   build: { icon: '🧗', en: 'climbing', fr: 'grimper' },
   sort: { icon: '🥵', en: 'hot and cold', fr: 'chaud et froid' },

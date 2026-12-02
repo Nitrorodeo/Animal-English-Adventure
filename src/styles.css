@@ -990,3 +990,34 @@ button.link { background: none; border: none; color: #8a4a12; text-decoration: u
 
 /* bandeau en pause pendant un jeu, le choix du cadeau ou la fête (audit du 2026-11-25) */
 .topbar.paused .tb-side { opacity: 0.35; filter: grayscale(0.6); transition: opacity 0.2s; }
+
+/* --- Tour de magie (2026-12-01) : paniers sur un tapis volant, au-dessus de la bulle ; chasse au trésor : les « ? » --- */
+.cups { position: absolute; inset: 0; z-index: 130; pointer-events: none; }
+.cups-carpet { position: absolute; left: 50%; top: 43.5%; height: 5.4%; transform: translate(-50%, -50%) perspective(40cqw) rotateX(35deg); border-radius: 1.2cqw; background: repeating-linear-gradient(90deg, #8e2c6b 0 1.6cqw, #a83a80 1.6cqw 3.2cqw); border: 0.45cqw solid #f5c542; box-shadow: 0 2.4cqw 1.8cqw #0006; }
+.cup { position: absolute; top: 45%; width: 10.5%; aspect-ratio: 100 / 84; transform: translate(-50%, -100%); border: none; background: none; padding: 0; pointer-events: none; }
+/* même avec « moins d'animations », on doit voir les paniers glisser : c'est le jeu */
+.cups .cup { transition: left var(--cup-ms) ease-in-out !important; }
+.cups .cup-body { transition: transform 0.45s ease-out !important; }
+.cup.live { pointer-events: auto; cursor: pointer; }
+.cup-body { position: absolute; inset: 0; display: block; filter: drop-shadow(0 0.5cqw 0.4cqw #0006); }
+.cup-body svg { width: 100%; height: 100%; display: block; }
+/* « Abracadabra! » : les couleurs s'effacent, puis reviennent */
+.basket path { transition: fill 0.5s ease !important; }
+.cup.up .cup-body { transform: translateY(-82%) rotate(-9deg); }
+.cup.live:hover .cup-body { filter: drop-shadow(0 0 0.8cqw #fff); }
+.cup.reveal .cup-body { animation: pulse 1s ease-in-out infinite; filter: drop-shadow(0 0 1.2cqw #ffe66d) drop-shadow(0 0 0.4cqw #fff); }
+.cup-body.front { animation: cup-front var(--cup-ms) ease-in-out; }
+.cup-body.behind { animation: cup-behind var(--cup-ms) ease-in-out; }
+@keyframes cup-front { 50% { transform: translateY(16%) scale(1.14); } }
+@keyframes cup-behind { 50% { transform: translateY(-14%) scale(0.86); } }
+.cups-star { position: absolute; left: 50%; bottom: 8%; width: 46%; transform: translateX(-50%); display: block; }
+.cup.up .cups-star { animation: star-hop 0.9s ease-in-out infinite; filter: drop-shadow(0 0 0.8cqw #ffe66d); }
+.cups-star svg { width: 100%; display: block; }
+.cups-star.free { left: 50%; top: 15%; bottom: auto; width: 5.4%; animation: star-hop 0.9s ease-in-out infinite; filter: drop-shadow(0 0 0.8cqw #ffe66d); }
+@keyframes star-hop { 50% { translate: 0 -0.9cqw; rotate: 8deg; } }
+.mark { position: absolute; z-index: 115; width: 6.2cqw; height: 6.2cqw; transform: translate(-50%, -50%); border: 0.4cqw solid #fff; border-radius: 50%; padding: 0; background: radial-gradient(circle at 35% 30%, #ffe082, #f59f00); color: #7a3e00; font: inherit; font-size: 4cqw; font-weight: 900; line-height: 1; box-shadow: 0 0.5cqw 0.8cqw #0006; animation: pop 0.45s ease-out both; }
+.mark:not(:disabled) { cursor: pointer; animation: pop 0.45s ease-out both, mark-bob 1.6s ease-in-out 0.5s infinite; }
+.mark:disabled { pointer-events: none; }
+.mark.open { background: #fff8ec; font-size: 3.8cqw; z-index: 114; }
+.mark.reveal { box-shadow: 0 0 0 0.5cqw #fff, 0 0 3cqw 1.2cqw #ffe66d; }
+@keyframes mark-bob { 50% { translate: 0 -0.7cqw; } }

@@ -34,7 +34,7 @@ const WHO = (sp: string): ActorRef[] => [
 const ctx = (state: GameState, sp: string, place: string, actor: ActorRef): QuestContext => ({ state, species: getSpecies(sp), biome: getBiome(place), actor, rng: createRng(3) });
 
 const PROMPT = (s: QuestStep): string => ('line' in s && s.kind !== 'say' && s.kind !== 'celebrate' ? (s.line as { en: string }).en : s.kind);
-const questions = (steps: readonly QuestStep[]) => steps.filter((s) => ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek'].includes(s.kind)).map(PROMPT);
+const questions = (steps: readonly QuestStep[]) => steps.filter((s) => ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek', 'cups'].includes(s.kind)).map(PROMPT);
 
 describe('chaque personnage a ses propres questions', () => {
   it('numérote papa, maman et les bébés', () => {

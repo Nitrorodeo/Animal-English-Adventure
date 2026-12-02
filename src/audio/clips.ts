@@ -7,7 +7,25 @@ import { clipKey, DEFAULT_PLAYER_NAME, normalizeNames, VOICE_OF_ROLE, type Voice
 
 const CLIPS: Readonly<Record<string, string>> = manifest.clips;
 
-/** Chemin de l'enregistrement d'une phrase anglaise, ou undefined s'il n'existe pas. */
+/** Un enregistrement : son fichier, et sa vitesse de lecture (1 = telle quelle), mesurée phrase par phrase. */
+export interface Clip {
+  src: string;
+  pace: number | null;
+}
+
+/** « audio/voice/x.mp3#72 » → fichier, et 0,72 : cette phrase est lue à 72 % (tools/tts/generate_voices.py, raw_pace). */
+export function parseClip(value: string): Clip {
+  const [src, pct] = value.split('#');
+  return { src: src!, pace: pct ? Number(pct) / 100 : null };
+}
+
+/** Enregistrement d'une phrase anglaise, ou undefined s'il n'existe pas. */
+export function clipOf(text: string, role: VoiceRole | undefined, names: readonly string[]): Clip | undefined {
+  const v = clipFor(text, role, names);
+  return v === undefined ? undefined : parseClip(v);
+}
+
+/** Chemin (et débit) de l'enregistrement d'une phrase anglaise, ou undefined s'il n'existe pas. */
 export function clipFor(text: string, role: VoiceRole | undefined, names: readonly string[], clips: Readonly<Record<string, string>> = CLIPS): string | undefined {
   const normalized = normalizeNames(text.trim(), [DEFAULT_PLAYER_NAME, ...names]);
   return clips[clipKey(VOICE_OF_ROLE[role ?? 'narrator'], normalized)];

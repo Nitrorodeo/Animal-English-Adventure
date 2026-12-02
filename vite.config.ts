@@ -32,5 +32,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     // les tests qui parcourent toutes les variantes jouables (≈ 100 000 scènes) prennent plusieurs secondes
     testTimeout: 60000,
+    // 2026-12-01 (Westimmo : « attention à la consommation de mon processeur ») : trois processus au plus
+    maxWorkers: 3,
   },
 });

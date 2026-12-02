@@ -8,7 +8,7 @@
  * 3. Sans aucun son, le jeu reste jouable avec les sous-titres et les images.
  */
 import { nameClipFor, type NameClips } from '../engine/nameVoice';
-import type { clipFor as ClipFor } from './clips';
+import type { clipOf as ClipOf } from './clips';
 import { DEFAULT_PLAYER_NAME, paceOf, type VoiceRole } from './voiceKey';
 
 export type { VoiceRole };
@@ -43,10 +43,10 @@ export interface AudioService {
  * La table des enregistrements arrive à part (audio/clips.ts) : l'écran titre n'attend pas ses 1,5 Mo.
  * Une phrase demandée avant son arrivée l'attend ; si elle ne vient pas (fichier introuvable), repli sur la synthèse.
  */
-let lookup: typeof ClipFor | undefined;
+let lookup: typeof ClipOf | undefined;
 export const voicesReady: Promise<void> = import('./clips').then(
   (m) => {
-    lookup = m.clipFor;
+    lookup = m.clipOf;
   },
   () => undefined,
 );
@@ -59,7 +59,8 @@ export const RECORDED_SPEED = 0.8;
 
 /**
  * Vitesse de lecture d'un enregistrement pour obtenir la vitesse voulue (1 = naturelle).
- * `pace` : correction propre à la voix (voir VOICE_PACE), pour que toutes parlent au même débit.
+ * `pace` : correction propre à la phrase (débit mesuré sur l'enregistrement, voir clips.ts), à défaut propre à
+ * la voix (VOICE_PACE) : toutes les phrases sont dites au même débit, posé et articulé (2026-12-01).
  */
 export function clipPlaybackRate(speed: number, slow: boolean, pace = 1): number {
   return (speed / RECORDED_SPEED) * (slow ? 0.75 : 1) * pace;
@@ -91,7 +92,7 @@ export function createSpeech(): AudioService {
   let speed = RECORDED_SPEED;
   /** la phrase en cours est-elle en voix lente (🐢) ? */
   let currentSlow = false;
-  /** correction de débit de la voix en cours (toutes les voix au débit du narrateur) */
+  /** correction de débit de la phrase en cours */
   let currentPace = 1;
   let names: readonly string[] = [];
   let player = DEFAULT_PLAYER_NAME;
@@ -200,9 +201,9 @@ export function createSpeech(): AudioService {
       if (mine !== seq) return mine; // coupée pendant l'essai : ne pas enchaîner sur la variante
       if (!lookup) await voicesReady;
       if (mine !== seq) return mine;
-      const src = lookup?.(text, opts.role, opts.names ? [...names, ...opts.names] : names);
-      if (src && (await playClip(src, slow, pace))) return mine;
-      if (!src && import.meta.env.DEV) console.warn(`[voix] pas d'enregistrement (${opts.role ?? 'narrator'}) : « ${text} » — lancer npm run voices`);
+      const clip = lookup?.(text, opts.role, opts.names ? [...names, ...opts.names] : names);
+      if (clip && (await playClip(clip.src, slow, clip.pace ?? pace))) return mine;
+      if (!clip && import.meta.env.DEV) console.warn(`[voix] pas d'enregistrement (${opts.role ?? 'narrator'}) : « ${text} » — lancer npm run voices`);
     }
     if (mine === seq) await synthesize(text, lang, slow);
     return mine;

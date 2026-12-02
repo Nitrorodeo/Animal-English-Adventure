@@ -7,7 +7,7 @@
 import type { QuestScript, QuestStep } from '../content/types';
 import type { RunResult } from './runner';
 
-const QUESTION_KINDS: readonly QuestStep['kind'][] = ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek'];
+const QUESTION_KINDS: readonly QuestStep['kind'][] = ['ask', 'tapAnchor', 'tapProps', 'command', 'tapActor', 'seek', 'cups'];
 
 /** Cette étape est-elle une question ou un toucher à faire ? */
 export const isQuestion = (step: QuestStep | undefined): boolean => !!step && QUESTION_KINDS.includes(step.kind);
@@ -16,6 +16,8 @@ export const isQuestion = (step: QuestStep | undefined): boolean => !!step && QU
 export function remember(stack: readonly RunResult[], script: QuestScript, now: RunResult): readonly RunResult[] {
   const s = now.state;
   if (!isQuestion(script.steps[s.index]) || s.feedback !== null || s.wrong > 0 || s.tapped.length > 0) return stack;
+  // tour de magie : on revient au début du tour, jamais au milieu du mélange
+  if (script.steps[s.index]!.kind === 'cups' && s.cups?.phase !== 'show' && s.cups?.phase !== 'hide') return stack;
   const last = stack[stack.length - 1];
   if (last && last.state.index === s.index) return [...stack.slice(0, -1), now];
   return [...stack, now];

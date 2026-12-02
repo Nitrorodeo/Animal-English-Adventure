@@ -33,6 +33,10 @@ import { DialogueBox, Options } from './DialogueBox';
 import { bubbleSide, nameInside, wornSlot } from './bubbleSide';
 import { FamilyEvent, PhotoSnap } from './FamilyEvent';
 import { LiveSprite } from './LiveSprite';
+import { Cups, Marks } from './Cups';
+import { CUP_YES_NO } from '../content/cups';
+import { markAt } from '../content/activities/magic';
+import { UNOPENED } from '../engine/runner';
 import { PropLayer, propPos } from './PropLayer';
 import { Puppet } from './Puppet';
 import { TreasureIcon } from './TreasureIcon';
@@ -1581,12 +1585,14 @@ function QuestLayer({ running, state, species, actors, onDone, onQuit, onWord, w
   const side = useMemo(() => {
     const ground = run.props.filter((p) => !p.sky);
     const pts = ground.map((p) => ({ x: propPos(p, place).left, y: propPos(p, place).top }));
+    // les « ? » de la chasse au trésor (ceux qui sont déjà ouverts ne comptent plus)
+    for (const a of place.anchors) if (run.marks[a.id] === UNOPENED) pts.push({ x: markAt(a).x, y: markAt(a).y + 5 });
     const rect = (id?: string) => place.anchors.find((a) => a.id === id)?.hit;
     const targets = step?.kind === 'tapAnchor' ? [step.anchor] : step?.kind === 'seek' ? [step.hideAt] : [glow];
     const main = targets.map(rect).filter((r): r is NonNullable<typeof r> => !!r);
     if (step?.kind === 'tapProps') for (const p of ground.filter((x) => step.targets.includes(x.id))) main.push({ x: propPos(p, place).left - 3, y: propPos(p, place).top - 10, w: 6, h: 10 });
     return bubbleSide(pts, main);
-  }, [run.props, place, step, glow]);
+  }, [run.props, run.marks, place, step, glow]);
   const treasure = run.treasure ? TREASURES[run.treasure] : undefined;
   // les animaux se déplacent au doigt AUSSI pendant un jeu (2026-11-25 : « le personnage était devant la réponse…
   // on ne pouvait pas déplacer les panthères des neiges ») ; seulement le temps du jeu, à cet endroit de la scène
@@ -1618,6 +1624,8 @@ function QuestLayer({ running, state, species, actors, onDone, onQuit, onWord, w
       ))}
       {wordBubble && !q.wantsAnchor && <WordBubble place={place} anchorId={wordBubble.anchorId} text={wordBubble.text} />}
       <PropLayer place={place} props={run.props} tapped={run.tapped} reveal={q.reveal?.props} active={q.wantsProp} counting={step?.kind === 'tapProps' && !!step.count} onTap={q.tapProp} />
+      <Marks place={place} marks={run.marks} active={q.wantsAnchor} reveal={q.reveal?.anchor} onTap={q.tapAnchor} />
+      {run.cups && <Cups cups={run.cups} swaps={step?.kind === 'cups' ? step.swaps : []} active={q.wantsCup} reveal={q.reveal?.cup} onTap={q.tapCup} />}
       {actors.map((a) => {
         const id = actorId(a);
         const home = homePlacement(a, family, place.groundY, place.lane, place);
@@ -1692,7 +1700,7 @@ function QuestLayer({ running, state, species, actors, onDone, onQuit, onWord, w
         </div>
       )}
       {q.finished && <Confetti n={30} wide />}
-      {q.bubble && step && step.kind !== 'moveTo' && step.kind !== 'moveBack' && step.kind !== 'props' && (
+      {q.bubble && step && step.kind !== 'moveTo' && step.kind !== 'moveBack' && step.kind !== 'props' && step.kind !== 'marks' && (
         <DialogueBox speaker={cast[q.bubble.who]?.name ?? ''} line={q.bubble.line} frenchHelp={state.settings.frenchHelp} onReplay={q.replay} onBack={q.canBack ? q.back : undefined} mood={run.feedback} side={side} mic={state.settings.micRepeat ? <RepeatMic key={`${q.bubble.who}|${q.bubble.line}`} onReplay={() => q.replay(false)} /> : undefined}>
           {step.kind === 'ask' && run.feedback !== 'ok' && <Options options={step.options.map((o) => ({ ...o, line: q.filled(o.line) }))} biome={place} reveal={q.reveal?.option !== undefined} disabled={false} onChoose={q.choose} listen={step.listen} />}
           {step.kind === 'command' && run.feedback !== 'ok' && (
@@ -1704,6 +1712,15 @@ function QuestLayer({ running, state, species, actors, onDone, onQuit, onWord, w
             </>
           )}
           {(step.kind === 'tapAnchor' || step.kind === 'seek' || step.kind === 'tapActor') && run.feedback !== 'ok' && <p className="hint-tap">👆</p>}
+          {step.kind === 'cups' && run.feedback !== 'ok' && run.cups && (
+            run.cups.phase === 'show' ? (
+              <button className="big next" onClick={q.shuffle} aria-label="Mélanger les paniers">🪄</button>
+            ) : run.cups.phase === 'guess' || run.cups.phase === 'guess2' ? (
+              <Options key={run.cups.phase} options={CUP_YES_NO.map((o) => ({ ...o, correct: false }))} biome={place} reveal={false} disabled={false} onChoose={q.choose} />
+            ) : q.wantsCup ? (
+              <p className="hint-tap">👆</p>
+            ) : null
+          )}
           {step.kind === 'tapProps' && run.feedback !== 'ok' && (
             <p className="hint-tap">
               👆 {step.targets.length > 1 && <span className="tap-count">{run.tapped.length} / {step.targets.length}</span>}

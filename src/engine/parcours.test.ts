@@ -11,6 +11,7 @@ import { applyQuestOutcome } from './events';
 import { createBaby } from './family';
 import { selectActivities, selectAdventures, type QuestContext } from './quests';
 import { createRng } from './rng';
+import { playCups } from './playCups';
 import { canAdvance, isFinished, runAction, startRun, type RunResult } from './runner';
 import { loadGame, memoryStorage, saveGame } from './save';
 import { getFamily, newGameState, withFamily, type ActorRef, type GameState } from './state';
@@ -31,6 +32,8 @@ function playScript(script: QuestScript, mistakes = 0) {
       for (const t of step.targets) act({ type: 'tapProp', prop: t });
     } else if (step.kind === 'tapActor') {
       act({ type: 'tapActor', who: ['actor', step.target] });
+    } else if (step.kind === 'cups') {
+      playCups(() => r.state, act, mistakes);
     } else if (step.kind === 'command') {
       step.options.forEach((o, i) => {
         if (o.action && r.state.feedback !== 'ok') act({ type: 'choose', option: i });
